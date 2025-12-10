@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15
+    container_name: astratestx_db
+    environment:
+      POSTGRES_USER: astra_user
+      POSTGRES_PASSWORD: astra_password
+      POSTGRES_DB: astra_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - astra_network
+
+  redis:
+    image: redis:7
+    container_name: astratestx_redis
+    ports:
+      - "6379:6379"
+    networks:
+      - astra_network
+
+  api-gateway:
+    build: ./backend/api-gateway
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    networks:
+      - astra_network
+
+  test-generator:
+    build: ./backend/test-generator
+    ports:
+      - "8001:8001"
+    networks:
+      - astra_network
+
+  self-healing:
+    build: ./backend/self-healing
+    ports:
+      - "8002:8002"
+    networks:
+      - astra_network
+
+  execution-orchestrator:
+    build: ./backend/execution-orchestrator
+    ports:
+      - "8003:8003"
+    networks:
+      - astra_network
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    networks:
+      - astra_network
+    depends_on:
+      - api-gateway
+
+networks:
+  astra_network:
+    driver: bridge
+
+volumes:
+  postgres_data:
